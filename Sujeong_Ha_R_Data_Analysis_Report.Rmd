@@ -1,0 +1,381 @@
+---
+title: 'The Strait of Hormuz as Strategic Geography: Crude Oil Price and Flow Dynamics Amid Iran-Related Geopolitical Events'
+output:
+  pdf_document: default
+fontsize: 11pt
+geometry: margin=2cm
+---
+<style>
+h1.title {
+  text-align: center;
+}
+</style>
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+## Introduction
+Since the U.S.-Israeli strikes on Iran, the Strait of Hormuz has come to the fore. This report is motivated by the question of why this geographical space is of such critical importance to the international community, rather than being merely a strait. To address this question, the following analysis presents a brief set of visualizations to underscore the strait’s strategic importance by comparing transit volumes across major global chokepoints. Subsequently, turning to the core analysis, it examines how Iran-related geopolitical events correspond with shifts in international trade and the energy market.
+
+## Data and Methodology
+Figure 1 compares the transit volumes of crude oil and petroleum liquids across major global maritime chokepoints. Using data from the U.S. Energy Information Administration (EIA), passage volumes for the first half of 2025 were extracted for analysis, covering seven key chokepoints: the Strait of Malacca, the Strait of Hormuz, the Suez Canal and SUMED Pipeline, Bab el-Mandeb, the Danish Straits, the Turkish Straits (Dardanelles), and the Panama Canal. To provide an intuitive comparison of relative volumes, the data is presented in a horizontal bar chart, with the Strait of Hormuz highlighted in navy.
+Figure 2 illustrates oil price fluctuations around each Iran-related geopolitical event. Based on EIA data retrieved from FRED, the chart captures Brent crude oil spot prices from January 1, 2019 to July 24, 2026. The prices are plotted as a line chart to trace the trajectory of market reactions and determine whether the impacts of each event are temporary or permanent. The selected six events are organized into an event dataset, with each event’s date marked by a red vertical dashed line. For each event, the oil price on the closest trading day preceding the incident was set as the baseline, and the subsequent seven calendar days were defined as the observation period.
+Figure 3 depicts shifts in the crude oil transit index before and after each Iran-related geopolitical event. Drawing on data from the Strait of Hormuz Trade Tracker, a joint project by AXSMarine and the World Trade Organization (WTO), the chart tracks the index from January 1, 2025, to August 4, 2026. Among various commodities, crude oil was selected because it serves as a vital lifeline for the global economy and is essential to daily life. A 7-day moving average of the index, benchmarked against the 2025 average transit volume (set at 100), is used to smooth out short-term daily fluctuations. Likewise, the same analytical approach as in Figure 2 was applied to three major Iran-related geopolitical events within this period. 
+
+## Findings and Interpretation
+```{r, echo=FALSE, message=FALSE, warning=FALSE,fig.width=14, fig.height=6, out.width="100%"}
+library(ggplot2)
+choke_points<-data.frame(
+  Name=c("Strait of Malacca", "Strait of Hormuz", "Danish Straits",
+         "Suez Canal and SUMED Pipeline", "Bab el-Mandeb", "Turkish Straits", "Panama Canal"),
+  Volume=c(23.2, 20.9, 4.9, 4.9, 4.2, 3.7, 2.3)
+)
+choke_points$Group<-ifelse(
+  choke_points$Name=="Strait of Hormuz",
+  "Highlight",
+  "Normal"
+)
+ggplot(data=choke_points,
+       aes(x=Volume,
+           y=reorder(Name,Volume),
+           fill=Group))+
+  geom_bar(stat="identity", width=0.6)+
+  scale_fill_manual(values=c("Highlight"="#1B365D",
+                             "Normal"="#D3D3D3"))+
+  geom_text(aes(label=Volume), hjust=-0.3, size=4.5, fontface="bold")+
+  scale_x_continuous(limits=c(0,26), expand=expansion(mult=c(0,0.05)))+
+  labs(
+    title="Volume Comparison Across Major Maritime Chokepoints",
+    subtitle="Daily oil transit flow in the first half of 2025 (Million barrels/day)",
+    x=NULL,
+    caption="Source: U.S. Energy Information Administration (EIA), Short-Term Energy Outlook, Feb. 2026.")+
+  theme_minimal()+
+  theme(legend.position = "none",
+        plot.title=element_text(
+          size=17.5,
+          face="bold",
+          hjust=0,
+          margin=margin(b=8)
+        ),
+        plot.subtitle = element_text(
+          size=11,
+          color="grey30",
+          hjust=0.005,
+          margin=margin(b=15)
+        ),
+        axis.title.x = element_text(
+          size=12,
+          face="bold",
+          margin=margin(t=12),
+          hjust=0.35
+        ),
+        axis.text.x=element_text(
+          size=8),
+        axis.title.y = element_blank(),
+        axis.text.y = element_text(
+          size=11.5,
+          face="plain",
+          color="black"
+        ),
+        plot.caption=element_text(
+          size=9.5,
+          color="grey50",
+          hjust=1,
+          margin=margin(t=16)
+        ),
+        panel.grid.major.x = element_line(color = "gray93", linewidth = 0.5), 
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor = element_blank(),
+        plot.margin=margin(t=20, r=30, b=35, l=30)
+  )
+```
+**Figure 1.** Volume Comparison Across Major Maritime Chokepoints
+
+
+Figure 1 indicates that among the seven key shipping lanes, the Strait of Hormuz ranked second behind only the Strait of Malacca. While the Strait of Malacca recorded a transit volume of 23.2 million barrels per day, the Strait of Hormuz stood at 20.9 million barrels per day. In stark contrast, the third-largest chokepoint, the Suez Canal and SUMED pipeline, registered a far more modest 4.9 million barrels per day (EIA, 2026). These values are substantially smaller than those of the top two chokepoints, demonstrating that the Strait of Hormuz is a pivotal transport route due to its high concentration of throughput. Therefore, if transit through this strategic waterway is restricted or halted due to military conflict, it could trigger severe disruptions in global energy supplies and maritime transportation.
+
+\vspace{12pt}
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.width=14, fig.height=6, out.width="100%"}
+library(ggplot2)
+library(ggrepel)
+library(dplyr)
+library(tidyquant)
+library(scales)
+oil_data<-tq_get("DCOILBRENTEU",
+                 get="economic.data",
+                 from="2019-01-01",
+                 to="2026-07-24")%>%
+  rename(close=price)%>%
+  filter(!is.na(close))
+events_data<-tibble(
+  date=as.Date(c(
+    "2019-05-12",
+    "2020-01-03",
+    "2024-04-13",
+    "2026-02-28",
+    "2026-06-17",
+    "2026-07-07"
+  )),
+  event=c(
+    "Gulf of Oman Tanker Attacks\nMay 2019",
+    "Soleimani Assassination\nJan 2020",
+    "Iran's First Direct Attack on Israel\nApr 2024",
+    "US-Israeli Strikes on Iran\nFeb 2026",
+    "US-Iran MOU\nJun 2026",
+    "US-Iran Renewed Hostilities \nJul 2026"
+  ),
+  y_pos = c(98, 155, 70, 130, 10, 190),
+  nx=c(50, 0, 0, -100, -8, 150)
+)
+p<-ggplot(data=oil_data,
+       aes(x=date,
+           y=close))+
+  geom_line(color="#1F77B4",linewidth=0.7,alpha=0.85)+
+  geom_vline(
+    data=events_data,
+    aes(xintercept=date),
+    color="#D62728",
+    linetype="dashed",
+    linewidth=0.4
+  )+
+  geom_label_repel(
+    data=events_data,
+    aes(x=date,y=y_pos,label=event),
+    nudge_x=events_data$nx,
+    color="#8A2535",
+    label.size = 0.2,
+    fill="#FAFAFA",
+    fontface="bold",
+    size=2.8,
+    box.padding = 1.5,
+    point.padding = 0.5,
+    force=3,
+    segment.color = "grey50",
+    segment.size = 0.4,
+    arrow = arrow(length = unit(0.009, "npc"), type = "closed"),
+    min.segment.length = 0,
+    direction = "both"
+  )+
+  scale_x_date(
+    breaks = as.Date(paste0(2019:2026, "-01-01")),  
+    date_labels = "%Y",                               
+    expand = c(0, 0)
+  )+
+  coord_cartesian(
+    xlim = as.Date(as.Date(c("2019-01-01", "2028-03-30"))),
+    clip = "off" 
+  ) +
+  scale_y_continuous(
+    limits = c(0, 200),
+    labels = dollar_format(prefix = "$")
+  )+
+  labs(
+    title="Geopolitical Risk and Brent Crude Oil Price Movements, 2019–2026",
+    subtitle="Selected Iran-Related Events in the Middle East",
+    x=NULL,
+    y="Brent Crude Oil Spot Price (USD/barrel)",
+    caption="Source: U.S. Energy Information Administration (EIA) via FRED (DCOILBRENTEU)"
+  )+
+  theme_tq() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(color = "grey30", size = 10, margin = margin(b = 10, t=5),hjust=0.003),
+    panel.grid.minor = element_blank(),
+    plot.margin = margin(15, 15, 15, 15),
+    plot.caption = element_text(
+      color="grey50",
+      margin=margin(t=10)
+    ),
+      axis.title.y = element_text(
+        margin = margin(r = 12)
+    )
+  )
+print(p)
+ggsave(
+  filename = "oil_events_plot.png",
+  plot = p,
+  width = 12,
+  height = 6.5,
+  dpi = 300
+)
+```
+**Figure 2.** Geopolitical Risk and Brent Crude Oil Price Movements, 2019–2026
+
+
+### Event 1: Gulf of Oman Tanker Attacks (May 12, 2019)
+The first case analyzed is the May 12, 2019, sabotage attacks on commercial tankers in the Gulf of Oman (VOA News, 2019). On May 10, the closest trading day preceding the event, the oil price was $71.63/bbl, before increasing slightly to $72.35/bbl on May 13, the first trading day afterward. This upward trend continued through May 16, peaking at $74.70/bbl during the seven-day observation period, but beginning to decline on May 17, falling to $73.94/bbl (EIA, n.d.). While the observed pattern suggests that the event may have contributed to a short-term price increase, actual supply disruptions remained limited, as the attacks caused no casualties or fuel spills (VOA News, 2019). Moreover, the period high of $74.70/bbl was not necessarily driven by the May 12 attacks alone, but likely also by the subsequent May 14 Houthi drone strikes on a Saudi Arabian oil pipeline (Gambrell, 2019).
+
+### Event 2: Soleimani Assassination (January 3, 2020)
+The second case analyzed is the January 3, 2020, U.S. airstrike that killed top Iranian general Qasem Soleimani (Doucet, 2020). On January 2, the closest trading day preceding the event, the oil price was $67.05/bbl, jumping to $69.08/bbl on the event date. After increasing further to $70.25/bbl on January 6, it reversed into a downward trend, dropping markedly to $67.31/bbl on January 8 and $66.77/bbl on January 10 (EIA, n.d.). Although such a development may have caused a substantial shock from a political and security perspective, the oil price rise appears to have been short-lived. Even though Iran carried out retaliatory missile attacks against U.S. military bases in Iraq on January 8 (Toosi et al., 2020), Brent crude prices actually declined from the previous day. This outcome reflects a limited impact on the oil market, as the strikes targeted military facilities rather than oil infrastructure and did not escalate into a broader conflict (BBC News, 2020).
+
+### Event 3: Iran's First Direct Attack on Israel (April 13, 2024)
+The third case analyzed is the first Iranian military strike on Israeli soil on April 13, 2024 (Federman & Gambrell, 2024). On April 12, the closest trading day preceding the event, the oil price was $93.12/bbl, dropping to $90.84/bbl on the first trading day afterward. It then increased marginally to $91.29/bbl on April 16 before declining again to reach $87.96/bbl on April 19 (EIA, n.d.). Such price dynamics may point to a risk premium already priced in from concerns over Iran’s retaliation following the April 1 Israeli strike on the Iranian consulate in Damascus (Bowen & Gritten, 2024). In addition, not only were 99% of the missiles and drones intercepted during Iran’s direct attack (Federman & Gambrell, 2024), but Iran also described the strike as retaliation for the April 1 incident and an exercise of its right to self-defense, signaling no intention of further escalation or war in the region (Psaledakis & Zengerle, 2024). Against this backdrop, the market may have assessed the possibility of the situation escalating into a large-scale disruption to oil supplies as relatively limited.
+
+### Event 4: U.S.-Israeli Strikes on Iran (February 28, 2026)
+The fourth case analyzed is the U.S.-Israeli military operations against Iran on February 28, 2026 (Ratner et al., 2026). On February 27, the closest trading day preceding the event, the oil price stood at $71.32/bbl, followed by a marked increase to $77.24/bbl on the first trading day afterward. Despite some fluctuations, it rose sharply again to reach a peak of $95.74/bbl during the observation period on March 6 (EIA, n.d.). The sharp surge in oil prices appears to have been driven by the death of Iran’s Supreme Leader on the day of the airstrike (Bell, 2026), and further compounded by Iran’s declaration of the closure of the Strait of Hormuz a few days after the event (Ratner et al., 2026). During this period, hundreds of commercial vessels and thousands of crew members remained confined within the Persian Gulf (Ratner et al., 2026), suggesting that maritime traffic through the Strait of Hormuz was largely halted. Therefore, unlike in previous events, heightened market concerns over an actual disruption to oil supplies may have been simultaneously reflected in oil prices due to the effective closure of the Strait.
+
+### Event 5: U.S.-Iran MOU (June 17, 2026)
+The fifth case analyzed is the signing of the U.S.-Iran memorandum of understanding (MOU) on June 17, 2026 (Ratner et al., 2026). On June 16, the closest trading day preceding the event, the oil price was $80.50/bbl, edging down to $80.33/bbl on the event date. After slight fluctuations, it gradually declined to $72.09/bbl on June 24 (EIA, n.d.). This downward trajectory may reflect market expectations of easing U.S.-Iran tensions and the normalization of maritime traffic through the Strait of Hormuz.
+
+### Event 6: U.S.-Iran Renewed Hostilities (July 7, 2026) 
+The sixth case analyzed is the resurgence of U.S.-Iran tensions on July 7, 2026, when the U.S. conducted airstrikes targeting Iran in response to attacks on vessels in the Strait of Hormuz (Del Valle et al., 2026). On July 6, the closest trading day preceding the event, the oil price was $69.56/bbl, increasing slightly to $71.78/bbl on the event date. However, it subsequently surged to $76.50/bbl on July 8 and, despite some fluctuations, continued rising to $83.69/bbl on July 14 (EIA, n.d.). The approximately 16.6% rise from the event date to the final observation day may be linked to the U.S. withdrawal of the temporary sanctions waiver for Iran’s oil sales under the MOU, as well as the military clashes that day (Del Valle et al., 2026). From a market perspective, such price movements may have been triggered by re-escalating tensions following the MOU and growing concerns over a resumption of hostilities.
+
+\vspace{12pt}
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE,fig.width=14, fig.height=6, out.width="100%"}
+install.packages("ggplot2")
+install.packages("dplyr")
+library(readxl)
+library(ggplot2)
+library(dplyr)
+library(ggrepel)
+library(scales)
+hormuz <- read_excel("C:/Users/hsj99/OneDrive/바탕 화면/R portfolio(1)/crude_oil_export_voy_intake_index.xlsx")
+# names(hormuz)
+# head(hormuz)
+hormuz$date <- as.Date(hormuz$date)
+events_data<-tibble(
+  date=as.Date(c(
+    "2026-02-28",
+    "2026-06-17",
+    "2026-07-07"
+  )),
+  event=c(
+    "US-Israeli Strikes on Iran\nFeb 2026",
+    "US-Iran MOU\nJun 2026",
+    "US-Iran Renewed Hostilities \nJul 2026"
+  ),
+  label_x = as.Date(c("2025-12-26", 
+                      "2026-05-07",
+                      "2026-09-16")),
+  label_y = c(58, 39, 85)
+)
+my_breaks <- seq.Date(from = as.Date("2025-02-01"), to = as.Date("2026-08-01"), by = "2 months")
+p<-ggplot(hormuz, aes(x = date)) +
+  geom_line(
+    aes(y = ma_7day),
+    linewidth = 0.8, 
+    color="#1F77B4",alpha=0.85
+  ) +
+  geom_vline(
+    data = events_data,
+    aes(xintercept = date),
+    linetype = "dashed",
+    color="#9e2a2b",
+    linewidth=0.4
+  )+
+  geom_segment(
+    data = events_data,
+    aes(x = label_x, y = label_y, xend = date, yend = label_y),
+    arrow = arrow(length = unit(1.5, "mm"), type = "closed"),
+    color = "#8A2535",
+    linewidth = 0.4
+  )+
+  geom_label(
+    data=events_data,
+    aes(x=label_x,y=label_y,label=event),
+    color="#8A2535",
+    label.size = 0.2,
+    fill="#FAFAFA",
+    fontface="bold",
+    size=2.8,
+    box.padding = 1.5,
+    point.padding = 0.5,
+    force=3,
+    segment.size = 0.4,
+    min.segment.length = 0,
+    direction = "both"
+  )+
+  scale_x_date(
+    breaks = my_breaks,
+    date_labels = "%Y-%m",
+    limits = c(as.Date("2025-01-01"), as.Date("2026-10-08"))
+  )+
+  labs(
+    title = "Strait of Hormuz Crude Oil Flow Index",
+    subtitle = "Iran-related geopolitical events",
+    x = "Date",
+    y = "7-day Moving Average Index",
+    caption = "Source: Strait of Hormuz Trade Tracker, AXSMarine & WTO"
+  ) +
+  theme_minimal()+
+  theme(
+  plot.title = element_text(face = "bold", size = 14),
+plot.subtitle = element_text(color = "grey30", size = 10, margin = margin(b = 10, t=5),hjust=0.001),
+axis.title.x = element_blank(),
+  plot.margin = margin(t = 15, r = 50, b = 15, l = 15),
+plot.caption = element_text(
+  color="grey50",
+  margin=margin(t=10)
+),
+axis.title.y = element_text(
+  margin = margin(r = 12, t=12),
+  size=10,
+  color="grey30",
+  hjust=0.5
+),
+panel.grid.major.x = element_blank(),
+panel.grid.minor = element_blank(),
+)
+print(p)
+ggsave(
+  filename = "crude_oil_flow.png",
+  plot = p,
+  width = 12,
+  height = 6.5,
+  dpi = 300
+)
+```
+**Figure 3.** Strait of Hormuz Crude Oil Flow Index
+
+
+### Event 1: U.S.-Israeli Strikes on Iran (February 28, 2026)
+The first event examined through the crude oil shipment index is the February 28, 2026, U.S.-Israeli military operations against Iran (Ratner et al., 2026). On the last observation date preceding the event, the index for the Strait of Hormuz registered 99.44 but dropped to 94.10 on the event date. It then continued to decline, reaching 64.61 on March 3, before falling sharply to 45.10 on March 5 and hitting 40.55 on March 7 (World Trade Organization [WTO] & AXSMarine, n.d.). Compared with its pre-event level, the index on March 7 was approximately 59.2% lower, suggesting that crude oil shipments through the Strait of Hormuz contracted steeply within a short period following the U.S.-Israeli strikes.
+
+### Event 2: U.S.-Iran MOU (June 17, 2026)
+The second event examined is the signing of the U.S.-Iran MOU on June 17, 2026 (Ratner et al., 2026). The index remained at 0 from June 16 to 18, after which it climbed to 2.02 on June 19 and rose sharply to 8.22 on June 22. It held steady at this level through June 24 (WTO & AXSMarine, n.d.). This pattern can be attributed to a backlog effect, as pending shipments began moving again with the gradual reopening of traffic in the Strait of Hormuz following the MOU.
+
+### Event 3: U.S.-Iran Renewed Hostilities (July 7, 2026) 
+The third event examined is the resurgence of U.S.-Iran tensions on July 7, 2026, when the U.S. conducted airstrikes targeting Iran in response to attacks on vessels in the Strait of Hormuz (Del Valle et al., 2026). On July 6, prior to the event, the index recorded 11.56, but dipped markedly to 7.92 on the event date, representing a 31.5% decrease. Although the index stayed at this level through July 9, it resumed its decline thereafter, ultimately plummeting to 2.05 on July 14 (WTO & AXSMarine, n.d.). Relative to July 6, the figure decreased by approximately 82.3% over the seven days following the event, indicating that crude oil shipments through the Strait of Hormuz shrank again as military tensions surrounding the area intensified.
+
+\vspace{12pt}
+
+## Conclusion
+To summarize the major findings from Figures 1-3, the Strait of Hormuz has the second-largest transit volume among the world’s major maritime chokepoints, demonstrating its pivotal role in international petroleum liquids transportation. Moreover, shifts in crude oil prices and the shipment index were observed during Iran-related geopolitical events, indicating a certain degree of association between the two variables. In particular, the three events in 2026 showed divergent movements in oil prices and shipments. During conflict-related events, oil prices tended to rise while shipments fell over the short observation period. In contrast, during de-escalation, such as the signing of the MOU, oil prices eased while shipments rebounded. Overall, the Strait of Hormuz is not only a geographically significant passage due to its high transit volume of petroleum liquids, but also a strategic space closely linked to international energy security. Although this study suggests an association among geopolitical events, oil prices, and shipments, it has limitations in clearly establishing direct causality. Specifically, oil prices can be influenced by various factors beyond Iran-related events, including broader geopolitical conditions at the time, global oil supply and demand, and market expectations. In addition, since the crude oil shipment index captures only vessels traceable via the Automatic Identification System (AIS), it may differ from actual shipments if vessels deactivate their AIS for security reasons or are omitted from tracking. Therefore, the index used in this report is more appropriate as an indicator of crude oil transportation flows through the Strait of Hormuz than as a complete reflection of actual shipments.
+
+\vfill\null\pagebreak
+\newpage
+
+## References
+BBC News. (2020, January 8). Iran missile attack: Did Tehran intentionally avoid US casualties? https://www.bbc.com/news/world-middle-east-51042156
+
+Bell, M. M. (2026, February 28). Iran’s Ayatollah Ali Khamenei is confirmed dead by Trump after overnight bombing. The Washington Times. https://www.washingtontimes.com/news/2026/feb/28/irans-ayatollah-ali-khamenei-confirmed-dead-trump-overnight-bombing/
+
+Bowen, J., & Gritten, D. (2024, April 1). Iran accuses Israel of killing generals in Syria strike. BBC News. https://www.bbc.com/news/world-middle-east-68708923
+
+Del Valle, M., Dlouhy, J. A., & Martin, E. (2026, July 7). US strikes Iran and blocks oil sales, in new test of truce. Financial Post. https://financialpost.com/pmn/business-pmn/us-revokes-waiver-allowing-iran-oil-sales-after-attacks
+
+Doucet, L. (2020, January 3). Qasem Soleimani: US kills top Iranian general in Baghdad air strike. BBC News. https://www.bbc.com/news/world-middle-east-50979463
+
+Federman, J., & Gambrell, J. (2024, April 14). Israel says Iran launched more than 300 drones and missiles, 99% of which were intercepted. AP News. https://apnews.com/article/strait-of-hormuz-vessel-33fcffde2d867380e98c89403776a8ac
+
+Gambrell, J. (2019, May 17). Bomb-laden drones of Yemen rebels threaten Arabian Peninsula. AP News. https://apnews.com/article/18f9c169f398464ba53c19e3963d3fba
+
+Psaledakis, D., & Zengerle, P. (2024, April 15). UN chief calls for maximum restraint after Iran’s attack on Israel. Reuters. https://www.reuters.com/world/middle-east/un-chief-calls-maximum-restraint-after-irans-attack-israel-2024-04-14/
+
+Ratner, M., Rosen, L. W., & Thomas, C. (2026, August 7). The Strait of Hormuz: Security developments and impacts on oil, gas, and other commodities. Congressional Research Service. https://www.congress.gov/crs-product/R45281
+
+Toosi, N., Desiderio, A., & Cook, N. (2020, January 8). Iran launches missile attacks on bases in Iraq housing US troops. POLITICO. https://www.politico.eu/article/iran-launches-missile-attacks-on-bases-in-iraq-housing-us-troops/
+
+U.S. Energy Information Administration. (2026, February). World oil transit chokepoints. International. https://www.eia.gov/international/analysis/special-topics/world_oil_transit_Chokepoints
+
+U.S. Energy Information Administration. (n.d.). Crude oil prices: Brent - Europe (DCOILBRENTEU). Federal Reserve Bank of St. Louis, FRED. https://fred.stlouisfed.org/series/DCOILBRENTEU
+
+VOA News. (2019, May 12). UAE: Sabotage on 4 commercial ships in Gulf of Oman. Voice of America. https://www.voanews.com/a/uae-sabotage-commercial-ships-gulf-of-oman/4914286.html
+
+World Trade Organization (WTO) & AXSMarine. (n.d.). Strait of Hormuz Trade Tracker. WTO Data Lab. https://datalab.wto.org/Strait-of-Hormuz-Trade-Tracker
+
+
+<style>
+.main-container { max-width: 100% !important; }
+</style>
